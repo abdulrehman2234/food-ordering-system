@@ -1,0 +1,131 @@
+-- Online Food Ordering System | Abdul Rehman | 64680
+CREATE DATABASE IF NOT EXISTS food_ordering_db;
+USE food_ordering_db;
+-- TABLES
+CREATE TABLE Customer (
+    CustomerID INT PRIMARY KEY AUTO_INCREMENT,
+    Name       VARCHAR(100) NOT NULL,
+    Phone      VARCHAR(15)  NOT NULL,
+    Email      VARCHAR(100),
+    Address    VARCHAR(200)
+);
+CREATE TABLE Restaurant (
+    RestaurantID   INT PRIMARY KEY AUTO_INCREMENT,
+    Name           VARCHAR(100) NOT NULL,
+    Location       VARCHAR(200),
+    ContactNumber  VARCHAR(15)
+);
+CREATE TABLE MenuItem (
+    ItemID       INT PRIMARY KEY AUTO_INCREMENT,
+    ItemName     VARCHAR(100) NOT NULL,
+    Price        DECIMAL(8,2) NOT NULL,
+    Category     VARCHAR(50),
+    RestaurantID INT NOT NULL,
+    FOREIGN KEY (RestaurantID) REFERENCES Restaurant(RestaurantID)
+);
+CREATE TABLE Orders (
+    OrderID      INT PRIMARY KEY AUTO_INCREMENT,
+    OrderDate    DATE         NOT NULL,
+    TotalAmount  DECIMAL(8,2) NOT NULL,
+    OrderStatus  VARCHAR(20)  NOT NULL DEFAULT 'Pending',
+    CustomerID   INT NOT NULL,
+    FOREIGN KEY (CustomerID) REFERENCES Customer(CustomerID)
+);
+CREATE TABLE OrderDetails (
+    OrderDetailID INT PRIMARY KEY AUTO_INCREMENT,
+    Quantity      INT          NOT NULL DEFAULT 1,
+    SubTotal      DECIMAL(8,2) NOT NULL,
+    OrderID       INT NOT NULL,
+    ItemID        INT NOT NULL,
+    FOREIGN KEY (OrderID) REFERENCES Orders(OrderID),
+    FOREIGN KEY (ItemID)  REFERENCES MenuItem(ItemID)
+);
+CREATE TABLE Payment (
+    PaymentID     INT PRIMARY KEY AUTO_INCREMENT,
+    Amount        DECIMAL(8,2) NOT NULL,
+    PaymentMethod VARCHAR(30)  NOT NULL,
+    PaymentDate   DATE         NOT NULL,
+    PaymentStatus VARCHAR(20)  NOT NULL DEFAULT 'Pending',
+    OrderID       INT NOT NULL,
+    FOREIGN KEY (OrderID) REFERENCES Orders(OrderID)
+);
+-- SAMPLE DATA
+INSERT INTO Customer (Name, Phone, Email, Address) VALUES
+('Ali Hassan',   '0300-1234567', 'ali@email.com',    'House 5, Rawalpindi'),
+('Sara Khan',    '0311-9876543', 'sara@email.com',   'Block B, Islamabad'),
+('Usman Tariq',  '0321-4561230', 'usman@email.com',  'Sector G, Lahore'),
+('Ayesha Malik', '0333-7890123', 'ayesha@email.com', 'DHA Phase 2, Karachi'),
+('Bilal Ahmed',  '0345-6543210', 'bilal@email.com',  'Model Town, Lahore');
+INSERT INTO Restaurant (Name, Location, ContactNumber) VALUES
+('Pizza Point', 'Rawalpindi',  '051-1234567'),
+('Burger Lab',  'Islamabad',   '051-9876543'),
+('Desi Dhaba',  'Lahore',      '042-4561230'),
+('Sushi World', 'Karachi',     '021-7890123');
+INSERT INTO MenuItem (ItemName, Price, Category, RestaurantID) VALUES
+('Margherita Pizza',  850.00, 'Pizza',   1),
+('BBQ Chicken Pizza',1100.00, 'Pizza',   1),
+('Classic Burger',    650.00, 'Burger',  2),
+('Cheese Burger',     750.00, 'Burger',  2),
+('Chicken Karahi',   1200.00, 'Desi',    3),
+('Dal Makhani',       450.00, 'Desi',    3),
+('Salmon Roll',      1500.00, 'Sushi',   4),
+('Vegetable Sushi',   900.00, 'Sushi',   4);
+INSERT INTO Orders (OrderDate, TotalAmount, OrderStatus, CustomerID) VALUES
+('2025-04-01', 1950.00, 'Delivered', 1),
+('2025-04-02', 1300.00, 'Delivered', 2),
+('2025-04-03', 1650.00, 'Delivered', 3),
+('2025-04-04',  750.00, 'Delivered', 1),
+('2025-04-05', 3000.00, 'Pending',   4),
+('2025-04-06',  850.00, 'Delivered', 5),
+('2025-04-07', 1200.00, 'Pending',   2);
+INSERT INTO OrderDetails (Quantity, SubTotal, OrderID, ItemID) VALUES
+(1,  850.00, 1, 1), (1, 1100.00, 1, 2),
+(2, 1300.00, 2, 3), (1, 1200.00, 3, 5),
+(1,  450.00, 3, 6), (1,  750.00, 4, 4),
+(2, 3000.00, 5, 7), (1,  850.00, 6, 1),
+(1, 1200.00, 7, 5);
+INSERT INTO Payment (Amount, PaymentMethod, PaymentDate, PaymentStatus, OrderID) VALUES
+(1950.00, 'Cash',        '2025-04-01', 'Paid', 1),
+(1300.00, 'Credit Card', '2025-04-02', 'Paid', 2),
+(1650.00, 'Cash',        '2025-04-03', 'Paid', 3),
+( 750.00, 'JazzCash',    '2025-04-04', 'Paid', 4),
+(3000.00, 'EasyPaisa',   '2025-04-05', 'Pending', 5),
+( 850.00, 'Cash',        '2025-04-06', 'Paid', 6),
+(1200.00, 'Credit Card', '2025-04-07', 'Pending', 7);
+-- QUERIES & REPORTS
+-- 1. All customers
+SELECT * FROM Customer;
+-- 2. Menu items with restaurant name
+SELECT m.ItemName, m.Price, m.Category, r.Name AS Restaurant
+FROM MenuItem m JOIN Restaurant r ON m.RestaurantID = r.RestaurantID;
+-- 3. All orders with customer name and status
+SELECT o.OrderID, c.Name AS Customer, o.OrderDate, o.TotalAmount, o.OrderStatus
+FROM Orders o JOIN Customer c ON o.CustomerID = c.CustomerID;
+-- 4. Order details (items per order)
+SELECT o.OrderID, c.Name AS Customer, m.ItemName, od.Quantity, od.SubTotal
+FROM Orders o
+JOIN Customer c    ON o.CustomerID  = c.CustomerID
+JOIN OrderDetails od ON o.OrderID   = od.OrderID
+JOIN MenuItem m    ON od.ItemID     = m.ItemID;
+-- 5. Payment report
+SELECT p.PaymentID, c.Name AS Customer, p.Amount, p.PaymentMethod, p.PaymentStatus
+FROM Payment p
+JOIN Orders o   ON p.OrderID    = o.OrderID
+JOIN Customer c ON o.CustomerID = c.CustomerID;
+-- 6. Customer order history (COUNT, SUM)
+SELECT c.Name AS Customer, COUNT(o.OrderID) AS TotalOrders, SUM(o.TotalAmount) AS TotalSpent
+FROM Customer c JOIN Orders o ON c.CustomerID = o.CustomerID
+GROUP BY c.CustomerID, c.Name ORDER BY TotalSpent DESC;
+-- 7. Sales report per restaurant (COUNT, SUM)
+SELECT r.Name AS Restaurant, COUNT(o.OrderID) AS TotalOrders, SUM(o.TotalAmount) AS TotalSales
+FROM Restaurant r
+JOIN MenuItem m  ON r.RestaurantID = m.RestaurantID
+JOIN OrderDetails od ON m.ItemID   = od.ItemID
+JOIN Orders o    ON od.OrderID     = o.OrderID
+GROUP BY r.RestaurantID, r.Name ORDER BY TotalSales DESC;
+-- 8. Total revenue from paid payments
+SELECT SUM(Amount) AS TotalRevenue FROM Payment WHERE PaymentStatus = 'Paid';
+-- 9. Most ordered items
+SELECT m.ItemName, SUM(od.Quantity) AS TimesOrdered
+FROM OrderDetails od JOIN MenuItem m ON od.ItemID = m.ItemID
+GROUP BY m.ItemID, m.ItemName ORDER BY TimesOrdered DESC;
